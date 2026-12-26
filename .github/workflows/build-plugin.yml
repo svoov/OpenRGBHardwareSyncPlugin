@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          qmake ..\OpenRGBHardwareSyncPlugin.pro CONFIG+=release
+          qmake ..\OpenRGBHardwareSyncPlugin.pro CONFIG+=release CONFIG+=with_lhwm
           nmake
 
       - name: Upload artifact
