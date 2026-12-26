@@ -1,0 +1,54 @@
+name: Build OpenRGB Hardware Sync Plugin
+
+on:
+  push:
+    branches: [ fancontrolPromServer, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout plugin repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Update OpenRGB submodule to matching fork/commit
+        shell: pwsh
+        run: |
+          git config --file .gitmodules submodule.OpenRGB.url https://github.com/svoov/OpenRGB.git
+          git submodule sync
+          git submodule update --init --recursive
+          cd OpenRGB
+          git fetch origin
+          git checkout c07f5c629db700a5aff7815ce14fd5e03cc01323
+
+      - name: Install Qt 5.15.2 (MSVC 2019 64-bit)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          arch: 'win64_msvc2019_64'
+          cache: true
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build plugin
+        shell: cmd
+        run: |
+          mkdir build
+          cd build
+          qmake ..\OpenRGBHardwareSyncPlugin.pro CONFIG+=release
+          nmake
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRGBHardwareSyncPlugin-win64
+          path: |
+            build/release/*.dll
+            build/*.dll
